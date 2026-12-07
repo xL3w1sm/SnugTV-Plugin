@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>SnugTV</title>
+</head>
+<body>
+<div id="SnugTVConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-select,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <form id="SnugTVConfigForm">
+                <div class="verticalSection">
+                    <h2 class="sectionTitle">SnugTV</h2>
+                    <p>Houses, profiles and the Get button for the SnugTV apps. Everything here is optional: the apps work with plain Jellyfin too.</p>
+                    <p id="snugQc" style="display:none;color:#ff8a8a">Quick Connect is off. Houses need it to sign people in: turn it on in Dashboard &gt; General.</p>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Get button (Seerr)</h3>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="url" id="SeerrUrl" label="Seerr, Jellyseerr or Overseerr address" placeholder="http://192.168.1.10:5055" />
+                        <div class="fieldDescription">Lets people get films and shows you don't have yet. Requests go through Seerr as the person asking, so its own approvals and limits still apply.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="password" id="SeerrApiKey" label="Seerr API key" autocomplete="off" />
+                        <div class="fieldDescription">Seerr &gt; Settings &gt; General &gt; API Key.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="FourKProfile" label="4K quality profile name (optional)" />
+                        <div class="fieldDescription">Only if you have no separate 4K Radarr: the Radarr quality profile used for "Get it in 4K".</div>
+                    </div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Actor pages and search (TMDB)</h3>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="password" id="TmdbApiKey" label="Your TMDB API key or read access token" autocomplete="off" />
+                        <div class="fieldDescription">Not needed if Seerr is connected. Free from themoviedb.org &gt; Settings &gt; API. Shows everything an actor is in and lets people search for films you don't have.</div>
+                    </div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Email (invites and sign-in codes)</h3>
+                    <div class="selectContainer">
+                        <select is="emby-select" id="MailProvider" label="Send email with">
+                            <option value="none">Don't send email</option>
+                            <option value="resend">Resend</option>
+                            <option value="smtp">SMTP</option>
+                        </select>
+                        <div class="fieldDescription">Without email, invites still work: the app shows the link to send yourself. Houses with an email get a 6-digit code when a new device signs in.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="MailFrom" label="From" placeholder="Home TV &lt;tv@example.com&gt;" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="password" id="ResendApiKey" label="Resend API key" autocomplete="off" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="SmtpHost" label="SMTP server" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="SmtpPort" label="SMTP port" min="1" max="65535" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="SmtpUser" label="SMTP username" autocomplete="off" />
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="password" id="SmtpPassword" label="SMTP password" autocomplete="off" />
+                    </div>
+                    <div class="checkboxContainer">
+                        <label>
+                            <input is="emby-checkbox" type="checkbox" id="SmtpSsl" />
+                            <span>Use STARTTLS</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="verticalSection">
+                    <h3 class="sectionTitle">Houses</h3>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="url" id="PublicUrl" label="Public address of this server (optional)" placeholder="https://tv.example.com" />
+                        <div class="fieldDescription">Links in emails point here. Leave empty to use the address the SnugTV app is connected through.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="text" id="Brand" label="What the apps call this server" maxlength="24" placeholder="Home Cinema" />
+                        <div class="fieldDescription">Shown in the SnugTV app and in emails. Empty uses the Jellyfin server name.</div>
+                    </div>
+                    <div class="inputContainer">
+                        <input is="emby-input" type="number" id="MaxProfiles" label="Most people in one house" min="1" max="12" />
+                    </div>
+                    <div class="fieldDescription">Invite households and manage houses from the SnugTV app, signed in as a server admin (Settings &gt; Houses).</div>
+                </div>
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button"><span>Save</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script type="text/javascript">
+        (function () {
+            var pluginId = '5c1e7a2b-9f3d-4c61-8a2e-3b7d0e9f4a11';
+            var text = ['SeerrUrl', 'SeerrApiKey', 'FourKProfile', 'TmdbApiKey', 'MailFrom', 'ResendApiKey', 'SmtpHost', 'SmtpUser', 'SmtpPassword', 'PublicUrl', 'Brand'];
+            var page = document.querySelector('#SnugTVConfigPage');
+            function $(id) { return page.querySelector('#' + id); }
+            page.addEventListener('pageshow', function () {
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    text.forEach(function (k) { $(k).value = c[k] || ''; });
+                    $('MailProvider').value = c.MailProvider || 'none';
+                    $('SmtpPort').value = c.SmtpPort || 587;
+                    $('SmtpSsl').checked = c.SmtpSsl !== false;
+                    $('MaxProfiles').value = c.MaxProfiles || 6;
+                    Dashboard.hideLoadingMsg();
+                });
+                ApiClient.fetch({ url: ApiClient.getUrl('SnugTV/health'), type: 'GET', dataType: 'json' }).then(function (h) {
+                    $('snugQc').style.display = h && h.quickConnect === false ? 'block' : 'none';
+                }).catch(function () {});
+            });
+            page.querySelector('#SnugTVConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                Dashboard.showLoadingMsg();
+                ApiClient.getPluginConfiguration(pluginId).then(function (c) {
+                    text.forEach(function (k) { c[k] = $(k).value.trim(); });
+                    c.MailProvider = $('MailProvider').value;
+                    c.SmtpPort = parseInt($('SmtpPort').value, 10) || 587;
+                    c.SmtpSsl = $('SmtpSsl').checked;
+                    c.MaxProfiles = Math.min(12, Math.max(1, parseInt($('MaxProfiles').value, 10) || 6));
+                    ApiClient.updatePluginConfiguration(pluginId, c).then(Dashboard.processPluginConfigurationUpdateResult);
+                });
+                return false;
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>

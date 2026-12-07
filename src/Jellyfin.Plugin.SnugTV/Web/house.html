@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>{{BRAND}}</title>
+<style>
+  :root { color-scheme: dark; --pink: #FF2E88; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #0b0b10; color: #fff; font: 16px/1.5 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; display: flex; align-items: center; justify-content: center; padding: 32px 18px; }
+  main { width: 100%; max-width: 420px; }
+  .brand { font-size: 22px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 26px; }
+  .brand span { color: var(--pink); }
+  h1 { font-size: 32px; font-weight: 900; letter-spacing: -0.8px; margin: 0 0 12px; line-height: 1.1; }
+  p { color: #c9c9d3; margin: 0 0 18px; }
+  .small { font-size: 13px; color: #8a8a96; }
+  label { display: block; font-size: 13px; font-weight: 700; color: #a8a8b4; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+  input { width: 100%; font: inherit; color: #fff; background: #17171f; border: 1px solid #2a2a35; border-radius: 10px; padding: 13px 14px; outline: none; }
+  input:focus { border-color: var(--pink); }
+  .person { display: flex; gap: 8px; margin-bottom: 8px; }
+  .person button { flex: none; width: 46px; background: #17171f; border: 1px solid #2a2a35; color: #a8a8b4; border-radius: 10px; font-size: 18px; cursor: pointer; }
+  .btn { display: block; width: 100%; margin-top: 22px; padding: 15px; border: 0; border-radius: 10px; background: #fff; color: #000; font: inherit; font-weight: 800; cursor: pointer; box-shadow: 5px 5px 0 var(--pink); }
+  .btn[disabled] { opacity: 0.6; }
+  .ghost { background: transparent; color: #fff; border: 1px dashed #3a3a46; box-shadow: none; margin-top: 4px; padding: 11px; font-weight: 700; }
+  .error { background: #3a1020; color: #ffb3cf; border-radius: 10px; padding: 11px 14px; margin-top: 16px; display: none; }
+  .spin { width: 28px; height: 28px; border: 3px solid #2a2a35; border-top-color: var(--pink); border-radius: 50%; animation: s 0.8s linear infinite; margin: 40px auto; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand" id="brand"></div>
+  <div id="view"><div class="spin"></div></div>
+</main>
+<script>
+(function () {
+  var brand = document.title;
+  document.getElementById('brand').innerHTML = esc(brand) + '<span>.</span>';
+  var page = location.pathname.split('/').pop();
+  var t = new URLSearchParams(location.search).get('t') || '';
+  var api = location.pathname.replace(/\/page\/[^/]*$/, '');
+  var view = document.getElementById('view');
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function call(method, path, body) {
+    return fetch(api + path, { method: method, headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong (' + r.status + ')'); return j; }); });
+  }
+  function show(title, html) { view.innerHTML = '<h1>' + esc(title) + '</h1>' + html; }
+  function fail(msg) { show('That link didn’t work', '<p>' + esc(msg) + '</p>'); }
+  function err(form, msg) { var e = form.querySelector('.error'); e.textContent = msg; e.style.display = msg ? 'block' : 'none'; }
+  function done(title, text) { show(title, '<p>' + esc(text) + '</p><p class="small">You can close this page.</p>'); }
+
+  call('GET', '/house/link?t=' + encodeURIComponent(t)).then(function (info) {
+    if (info.kind === 'invite' && page === 'setup') return setup(info);
+    if (info.kind === 'email' && page === 'email') return email(info);
+    if (info.kind === 'reset' && page === 'reset') return reset(info);
+    fail('This link has already been used or has run out. Ask for a new one.');
+  }).catch(function (e) { fail(e.message); });
+
+  function setup(info) {
+    show('Welcome, ' + info.name,
+      '<form><p>Set up your house. Everyone at home signs in to the ' + esc(brand) + ' app once with <b>' + esc(info.email) + '</b> and this password, then picks their own profile.</p>' +
+      '<input type="email" autocomplete="username" value="' + esc(info.email) + '" hidden readonly>' +
+      '<label>Pick a password</label><input name="pw" type="password" autocomplete="new-password" placeholder="At least 6 characters" required>' +
+      '<label>Same again</label><input name="pw2" type="password" autocomplete="new-password" required>' +
+      '<label>Who lives there? (up to ' + info.maxProfiles + ')</label><div id="people"></div>' +
+      '<button type="button" class="btn ghost" id="add">+ Add someone</button>' +
+      '<p class="small" style="margin-top:16px">Sign-in codes and password resets go to that email too.</p>' +
+      '<div class="error"></div><button class="btn">Create my house</button></form>');
+    var form = view.querySelector('form'), people = view.querySelector('#people'), add = view.querySelector('#add');
+    function row(first) {
+      var d = document.createElement('div');
+      d.className = 'person';
+      d.innerHTML = '<input maxlength="30" placeholder="' + (first ? 'Your name' : 'Name') + '"><button type="button" aria-label="Remove">✕</button>';
+      d.querySelector('button').onclick = function () { if (people.children.length > 1) { d.remove(); sync(); } };
+      people.appendChild(d);
+      sync();
+    }
+    function sync() { add.style.display = people.children.length >= info.maxProfiles ? 'none' : 'block'; }
+    add.onclick = function () { row(false); };
+    row(true);
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      err(form, '');
+      if (form.pw.value !== form.pw2.value) return err(form, 'The passwords don’t match');
+      var names = [].map.call(people.querySelectorAll('input'), function (i) { return i.value.trim(); }).filter(Boolean);
+      if (!names.length) return err(form, 'Add at least one person');
+      var b = form.querySelector('.btn:last-child'); b.disabled = true; b.textContent = 'Setting up…';
+      call('POST', '/house/setup', { t: t, password: form.pw.value, profiles: names, deviceName: 'Web browser' })
+        .then(function () { done('Your house is ready', 'Open the ' + brand + ' app, connect to this server and sign in with ' + info.email + ' and your new password.'); })
+        .catch(function (x) { err(form, x.message); b.disabled = false; b.textContent = 'Create my house'; });
+    };
+  }
+
+  function email(info) {
+    show('Confirm your email', '<form><p>Use <b>' + esc(info.email) + '</b> for your house’s sign-in codes and resets?</p><div class="error"></div><button class="btn">Yes, use this email</button></form>');
+    var form = view.querySelector('form');
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      call('POST', '/house/confirm-email', { t: t }).then(function () { done('Email changed', 'Your house now uses ' + info.email + '.'); }).catch(function (x) { err(form, x.message); });
+    };
+  }
+
+  function reset(info) {
+    show('New house password',
+      '<form><p>' + (info.house ? 'For ' + esc(info.house) + '. ' : '') + 'Every device signed in to the house will be signed out.</p>' +
+      '<label>New password</label><input name="pw" type="password" autocomplete="new-password" placeholder="At least 6 characters" required>' +
+      '<label>Same again</label><input name="pw2" type="password" autocomplete="new-password" required>' +
+      '<div class="error"></div><button class="btn">Change password</button></form>');
+    var form = view.querySelector('form');
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      if (form.pw.value !== form.pw2.value) return err(form, 'The passwords don’t match');
+      call('POST', '/house/reset', { t: t, password: form.pw.value }).then(function () { done('Password changed', 'Every device was signed out. Sign in again in the app with the new password.'); }).catch(function (x) { err(form, x.message); });
+    };
+  }
+})();
+</script>
+</body>
+</html>
