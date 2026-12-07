@@ -1,0 +1,20 @@
+[
+  {
+    "guid": "5c1e7a2b-9f3d-4c61-8a2e-3b7d0e9f4a11",
+    "name": "SnugTV",
+    "description": "Houses, profiles, invites and sign-in codes for the SnugTV app, plus optional Seerr requests and TMDB actor pages.",
+    "overview": "Companion plugin for the SnugTV app",
+    "owner": "SnugTV",
+    "category": "General",
+    "versions": [
+      {
+        "version": "0.1.0.0",
+        "changelog": "First release",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/xL3w1sm/SnugTV-Plugin/main/snugtv_0.1.0.0.zip",
+        "checksum": "4765b45125ef4ee2850d9d2a0a3a2d07",
+        "timestamp": "2026-12-07T00:56:36Z"
+      }
+    ]
+  }
+]
