@@ -120,6 +120,31 @@ public class Jf
         return N(u.Id);
     }
 
+    /// <summary>Gives a house profile libraries it doesn't have yet. Never takes any away.</summary>
+    public async Task AddLibraries(string id, IReadOnlyCollection<Guid> libraries)
+    {
+        if (Get(id) is not { } u)
+        {
+            return;
+        }
+
+        var p = Dto(u).Policy;
+        if (p is null || p.EnableAllFolders || p.IsAdministrator)
+        {
+            return;
+        }
+
+        var have = p.EnabledFolders ?? Array.Empty<Guid>();
+        var missing = libraries.Where(l => !have.Contains(l)).ToArray();
+        if (missing.Length == 0)
+        {
+            return;
+        }
+
+        p.EnabledFolders = have.Concat(missing).ToArray();
+        await _users.UpdatePolicyAsync(u.Id, p).ConfigureAwait(false);
+    }
+
     public async Task Delete(string id)
     {
         if (Get(id) is { } u)

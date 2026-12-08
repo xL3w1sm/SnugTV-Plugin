@@ -92,6 +92,9 @@ public class Db
 
     public List<Challenge> Challenges { get; set; } = new();
 
+    /// <summary>Movie and show libraries house profiles have been given, so a library added later reaches them too.</summary>
+    public List<string>? KnownLibraries { get; set; }
+
     /// <summary>Name shown in the apps, by Jellyfin user id (Jellyfin names must be unique server-wide).</summary>
     public Dictionary<string, string> Names { get; set; } = new();
 

@@ -8,6 +8,14 @@
     "category": "General",
     "versions": [
       {
+        "version": "0.1.1.0",
+        "changelog": "New movie and show libraries now show up for house profiles automatically. Settings explain Seerr's approval step.",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://raw.githubusercontent.com/xL3w1sm/SnugTV-Plugin/main/snugtv_0.1.1.0.zip",
+        "checksum": "5fcbb7bc780a79c70f3111c9158219bb",
+        "timestamp": "2026-12-08T12:09:53Z"
+      },
+      {
         "version": "0.1.0.0",
         "changelog": "First release",
         "targetAbi": "12.4.0.0",

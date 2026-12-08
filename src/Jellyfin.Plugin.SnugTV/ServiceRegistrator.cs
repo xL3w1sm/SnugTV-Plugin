@@ -15,5 +15,6 @@ public class ServiceRegistrator : IPluginServiceRegistrator
         serviceCollection.AddSingleton<Houses>();
         serviceCollection.AddSingleton<Catalog>();
         serviceCollection.AddSingleton<Requests>();
+        serviceCollection.AddHostedService<LibrarySync>();
     }
 }
